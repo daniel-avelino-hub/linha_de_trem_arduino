@@ -2,87 +2,57 @@
 #include <LiquidCrystal_I2C.h>
 #include <Servo.h>
 
-const int PIN_TRIG = 6;
-const int PIN_ECHO = 7;
-const int PIN_LED = 9;
-const int PIN_BUZZER = 10;
-const int PIN_SERVO = 13;
+LiquidCrystal_I2C lcd(0x27, 16, 2);
 
-LiquidCrystal_I2C lcd(0x20, 16, 2);
+int echoPin = 7;  
+int trigPin = 6; 
+int buzzer = 10;  
+int led = 9;      
 Servo myservo;
 
-unsigned long tempoAnteriorAlerta = 0;
-unsigned long tempoAnteriorLeitura = 0;
-bool estadoAlerta = false;
-int distanceCm = 999;
+long duration;
+int distanceCm;
 
 void setup() {
   lcd.init();
   lcd.backlight();
+  
   Serial.begin(9600);
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+  pinMode(buzzer, OUTPUT);
+  pinMode(led, OUTPUT);
   
-  pinMode(PIN_TRIG, OUTPUT);
-  pinMode(PIN_ECHO, INPUT);
-  pinMode(PIN_BUZZER, OUTPUT);
-  pinMode(PIN_LED, OUTPUT);
-  
-  myservo.attach(PIN_SERVO);
+  myservo.attach(13); 
   myservo.write(0);
 }
 
 void loop() {
-  unsigned long tempoAtual = millis();
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+  
+  duration = pulseIn(echoPin, HIGH);
+  distanceCm = (duration * 0.034 / 2);
 
-  // Lê o sensor a cada 80ms sem travar o resto do código
-  if (tempoAtual - tempoAnteriorLeitura >= 80) {
-    tempoAnteriorLeitura = tempoAtual;
-    
-    digitalWrite(PIN_TRIG, LOW);
-    delayMicroseconds(2);
-    digitalWrite(PIN_TRIG, HIGH);
-    delayMicroseconds(10);
-    digitalWrite(PIN_TRIG, LOW);
-    
-    long duration = pulseIn(PIN_ECHO, HIGH, 25000);
-    distanceCm = (duration == 0) ? 999 : (duration * 0.034 / 2);
+  Serial.print("Distancia cm: ");
+  Serial.println(distanceCm);
+  
+  lcd.setCursor(0, 0);
+  lcd.print("Dist: ");
+  lcd.print(distanceCm);
+  lcd.print(" cm   ");
 
-    lcd.setCursor(0, 0);
-    lcd.print("Dist: ");
-    lcd.print(distanceCm);
-    lcd.print(" cm    ");
-  }
-
-  // Lógica de estados
-  if (distanceCm > 0 && distanceCm < 30) {
+   if (distanceCm > 0 && distanceCm < 10) {
     myservo.write(72);
-    noTone(PIN_BUZZER);
-    digitalWrite(PIN_LED, HIGH);
+    noTone(buzzer);
+    digitalWrite(led, HIGH);
+    
     lcd.setCursor(0, 1);
     lcd.print("TREM PASSANDO!  ");
+    delay(100);
   }
-  else if (distanceCm >= 30 && distanceCm < 200) {
-    myservo.write(72);
-    lcd.setCursor(0, 1);
-    lcd.print("ATENCAO: TREM!  ");
-
-    // Pisca LED e Buzzer a cada 180ms sem usar delay()
-    if (tempoAtual - tempoAnteriorAlerta >= 180) {
-      tempoAnteriorAlerta = tempoAtual;
-      estadoAlerta = !estadoAlerta;
-      
-      digitalWrite(PIN_LED, estadoAlerta);
-      if (estadoAlerta) {
-        tone(PIN_BUZZER, 1500);
-      } else {
-        noTone(PIN_BUZZER);
-      }
-    }
-  }
-  else {
-    myservo.write(0);
-    noTone(PIN_BUZZER);
-    digitalWrite(PIN_LED, LOW);
-    lcd.setCursor(0, 1);
-    lcd.print("VIA LIVRE       ");
-  }
+  
 }
