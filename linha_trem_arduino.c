@@ -2,7 +2,7 @@
 #include <LiquidCrystal_I2C.h>
 #include <Servo.h>
 
-LiquidCrystal_I2C lcd(0x27, 16, 2);
+LiquidCrystal_I2C lcd(0x20, 16, 2);
 
 int echoPin = 7;  
 int trigPin = 6; 
@@ -45,7 +45,7 @@ void loop() {
   lcd.print(distanceCm);
   lcd.print(" cm   ");
 
-   if (distanceCm > 0 && distanceCm < 10) {
+   if (distanceCm > 0 && distanceCm < 30) {
     myservo.write(72);
     noTone(buzzer);
     digitalWrite(led, HIGH);
@@ -54,5 +54,27 @@ void loop() {
     lcd.print("TREM PASSANDO!  ");
     delay(100);
   }
-  
+   else if (distanceCm >= 30 && distanceCm < 200) {
+    myservo.write(72);
+    
+    lcd.setCursor(0, 1);
+    lcd.print("ATENCAO: TREM!  ");
+    
+    tone(buzzer, 1500);
+    digitalWrite(led, HIGH);
+    delay(150);
+    
+    noTone(buzzer);
+    digitalWrite(led, LOW);
+    delay(200);
+  }
+   else {
+    myservo.write(0);
+    noTone(buzzer);
+    digitalWrite(led, LOW);
+    
+    lcd.setCursor(0, 1);
+    lcd.print("VIA LIVRE       ");
+    delay(100);
+  }
 }
